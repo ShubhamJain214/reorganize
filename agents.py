@@ -1,5 +1,5 @@
 import json
-from subagents import file_explorer_agent, WORKERS
+from subagents import WORKERS
 from config import client, model
 
 orch_agent_system_prompt = f"""
@@ -8,10 +8,9 @@ orch_agent_system_prompt = f"""
             
                         Each turn, choose the NEXT single action to take, either choose the agent or DONE if the task is complete.
     
-                        agent should be one of the agent from the Available agents.
-                        make sure input is as per agent expectation.
-
-                        if the action is DONE then provide the final_answer.
+                        'action' can be a agent or DONE. agent should be one of the agent from the Available agents.
+                        'input' could be string information as per agent expectation. Any additional information should be in input.
+                        'final_answer' provide only if the action is DONE.
                         """
 
 
@@ -44,7 +43,7 @@ def orchestration_agent(user_input: str, system_prompt: str = orch_agent_system_
         {"role": "user", "content": user_input}
     ]
 
-    print(f"orchestration user: {user_input}")
+    print(f'USER      |               |{user_input}')
 
     history = []
     steps = 3
@@ -61,7 +60,7 @@ def orchestration_agent(user_input: str, system_prompt: str = orch_agent_system_
                 response_format={
                     "type": "json_schema",
                     "json_schema": {
-                        "name": "orch_agent_response",
+                        "name": "orchestration_agent_response",
                         "strict": True,
                         "schema": orch_agent_response_schema
                     }
@@ -83,11 +82,11 @@ def orchestration_agent(user_input: str, system_prompt: str = orch_agent_system_
 
         history.append(parsed_response)
 
-        messages.append({"role": "assistant", "content": text})
-        print(f"orchestration asst: {text}")
+        messages.append({"role": "assistant", "name": "orchestration_agent", "content": text})
+        print(f'ASSISTANT | orchestration |{str(text)}')
 
         if parsed_response["action"] == "DONE":
-            messages.append({"role": "user", "content": "Done"})
+            # messages.append({"role": "user", "content": "Done"})
             return {
                 "status": "DONE",
                 # "steps": step,
@@ -98,8 +97,8 @@ def orchestration_agent(user_input: str, system_prompt: str = orch_agent_system_
         agent_name = parsed_response["action"]
         result = WORKERS[agent_name]["function"](parsed_response["input"])
 
-        messages.append({"role": "user", "content": result})
-
+        messages.append({"role": "user", "name": agent_name+"_agent", "content": result})
+        print(f'USER      | {agent_name} |{str(result)}')
 
     return {
         "status": "max_steps_reached",

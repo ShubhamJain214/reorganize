@@ -4,7 +4,14 @@ if __name__ == "__main__":
 
     print(f"reorganize files and folder, provide folder path:")
     user_input = input("You: ").strip()
+    # user_input = r"Provide category for files under folder C:\Users\...\TestFolder"
 
-    result = orchestration_agent(rf"provide all files and folders under folder {user_input}")
-    if result["status"] == "DONE":
-        print(f'\n {result["final_response"]}')
+    print(f'\n========= Internal Response ======================================================================================')
+    result = orchestration_agent(rf"{user_input}")
+    try:
+        if result["status"]:
+            print(f'\n========= Final Response =========================================================================================')
+            print(f'{result["final_response"]}')
+            print(f'\n==================================================================================================================')
+    except Exception as e:
+        print(f"Exception: {e}, result: {result}")

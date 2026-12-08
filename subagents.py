@@ -1,4 +1,4 @@
-from tools import file_explorer_agent_tools, process_tool_calls
+from tools import file_explorer_agent_tools, file_analyst_agent_tools, process_tool_calls
 from config import client, model
 
 def file_explorer_agent(agent_input: str) -> str:
@@ -18,15 +18,9 @@ def file_explorer_agent(agent_input: str) -> str:
         {"role": "user", "content": agent_input}
     ]
 
-    print(f"file_explorer_agent user: {agent_input}")
-
-    # history = []
-    steps = 1
+    steps = 2
 
     for step in range(steps):
-
-        # print(f"step: {step}")
-
         try:
             response = client.chat.completions.create(
                 model=model,
@@ -35,30 +29,62 @@ def file_explorer_agent(agent_input: str) -> str:
                 tools=file_explorer_agent_tools,
                 tool_choice="auto",
             )
-
-            text = response.choices[0].message.content
             
             if response.choices[0].message.tool_calls:
-
-                final_response = process_tool_calls(response, messages)
-                text = final_response.choices[0].message.content
-                
-                # print(f"file_explorer_agent asst: {final_response.choices[0].message.content}")
-                messages.append({"role": "assistant", "content": final_response.choices[0].message.content})
+                messages = process_tool_calls(response, messages)
             else:
-                # print(f"file_explorer_agent asst: {response.choices[0].message.content}")
+                text = response.choices[0].message.content
                 messages.append({"role": "assistant", "content": response.choices[0].message.content})
-            
-            print(f"file_explorer_agent asst: shared details to orchestration agent")
-            return text
+                return text
 
         except Exception as e:
-            return {"error": str(e)}
+            return str({"error": str(e)})
+
+def file_analyst_agent(agent_input: str) -> str:
+    """expected input is file(s) path. You are a File Analyst Agent. Your responsibility is to read, extract, understand, and analyze information contained in files. You act as the document intelligence layer of the multi-agent system."""
+
+    system_prompt=f"""
+            Read and understand files in any format.
+            Extract relevant text, data, and key information.
+            Classify each file into one standard category based only on its content, never its extension.
+            Return one concise, meaningful category keyword.
+            
+        """
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": agent_input}
+    ]
+
+    steps = 2
+
+    for step in range(steps):
+        try:
+            response = client.chat.completions.create(
+                model=model,
+                messages=messages,
+                max_tokens=4096,
+                tools=file_analyst_agent_tools,
+                tool_choice="auto",
+            )
+
+            if response.choices[0].message.tool_calls:
+                messages = process_tool_calls(response, messages)
+            else:
+                text = response.choices[0].message.content
+                messages.append({"role": "assistant", "content": response.choices[0].message.content})
+                return text
+
+        except Exception as e:
+            return str({"error": str(e)})
 
 
 WORKERS = {
     "file_explorer": {
         "function": file_explorer_agent,
         "description": "Returns the folder and file structure.",
-    }
+    },
+    "file_analyst": {
+        "function": file_analyst_agent,
+        "description": "Returns the provided file(s) category.",
+    },
 }
