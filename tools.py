@@ -1,5 +1,11 @@
 import os
 import json
+import shutil
+from datetime import datetime
+from pathlib import Path
+import pandas as pd
+from pypdf import PdfReader
+from docx import Document
 from config import client, model
 
 # =========================================
