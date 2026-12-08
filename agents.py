@@ -9,7 +9,7 @@ orch_agent_system_prompt = f"""
                         Each turn, choose the NEXT single action to take, either choose the agent or DONE if the task is complete.
     
                         'action' can be a agent or DONE. agent should be one of the agent from the Available agents.
-                        'input' could be string information as per agent expectation. Any additional information should be in input.
+                        'input' could be string information as per agent expectation. Any additional information should be in input. Always provide Directory.
                         'final_answer' provide only if the action is DONE.
                         """
 
@@ -46,12 +46,9 @@ def orchestration_agent(user_input: str, system_prompt: str = orch_agent_system_
     print(f'USER      |               |{user_input}')
 
     history = []
-    steps = 3
+    steps = 10
 
     for step in range(steps):
-
-        # print(f"step: {step}")
-
         try:
             response = client.chat.completions.create(
                 model=model,
@@ -86,11 +83,8 @@ def orchestration_agent(user_input: str, system_prompt: str = orch_agent_system_
         print(f'ASSISTANT | orchestration |{str(text)}')
 
         if parsed_response["action"] == "DONE":
-            # messages.append({"role": "user", "content": "Done"})
             return {
                 "status": "DONE",
-                # "steps": step,
-                # "history": history,
                 "final_response": parsed_response["final_answer"]
             }
 
@@ -102,7 +96,5 @@ def orchestration_agent(user_input: str, system_prompt: str = orch_agent_system_
 
     return {
         "status": "max_steps_reached",
-        # "steps": step+1,
-        # "history": history,
         "final_response": parsed_response
     }

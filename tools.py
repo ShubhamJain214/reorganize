@@ -156,12 +156,209 @@ def read_document(path: str) -> str:
 
     return reader(path)
 
+# =====================================================
+# 2. COPY FILE
+# =====================================================
+
+def copy_file(source: str, destination: str) -> str:
+    """Copy a file to another location."""
+    try:
+        if not os.path.isfile(source):
+            return f"Source file not found: {source}"
+
+        if os.path.isdir(destination):
+            destination = os.path.join(
+                destination, os.path.basename(source)
+            )
+
+        if os.path.exists(destination):
+            return f"Destination already exists: {destination}"
+
+        os.makedirs(os.path.dirname(os.path.abspath(destination)),
+                    exist_ok=True)
+
+        shutil.copy2(source, destination)
+
+        return f"File copied successfully: {destination}"
+
+    except Exception as e:
+        return f"Error: {e}"
+
+
+# =====================================================
+# 3. CUT / MOVE FILE
+# =====================================================
+
+def cut_file(source: str, destination: str) -> str:
+    """Move a file to another location."""
+    try:
+        if not os.path.isfile(source):
+            return f"Source file not found: {source}"
+
+        if os.path.isdir(destination):
+            destination = os.path.join(
+                destination, os.path.basename(source)
+            )
+
+        if os.path.exists(destination):
+            return f"Destination already exists: {destination}"
+
+        os.makedirs(os.path.dirname(os.path.abspath(destination)),
+                    exist_ok=True)
+
+        shutil.move(source, destination)
+
+        return f"File moved successfully: {destination}"
+
+    except Exception as e:
+        return f"Error: {e}"
+
+
+# =====================================================
+# 4. PASTE FILE
+# =====================================================
+
+def paste_file(source: str, destination_folder: str) -> str:
+    """Paste a file into a destination folder."""
+    try:
+        if not os.path.isfile(source):
+            return f"Source file not found: {source}"
+
+        os.makedirs(destination_folder, exist_ok=True)
+
+        destination = os.path.join(
+            destination_folder, os.path.basename(source)
+        )
+
+        if os.path.exists(destination):
+            return f"Destination already exists: {destination}"
+
+        shutil.copy2(source, destination)
+
+        return f"File pasted successfully: {destination}"
+
+    except Exception as e:
+        return f"Error: {e}"
+
+
+# =====================================================
+# 5. DELETE FILE
+# =====================================================
+
+def delete_file(path: str, confirm: bool = False) -> str:
+    """Delete a file. Requires explicit confirmation."""
+    try:
+        if not confirm:
+            return "Deletion not performed. Confirmation required."
+
+        if not os.path.isfile(path):
+            return f"File not found: {path}"
+
+        os.remove(path)
+
+        return f"File deleted successfully: {path}"
+
+    except Exception as e:
+        return f"Error: {e}"
+
+
+# =====================================================
+# 6. RENAME FILE
+# =====================================================
+
+def rename_file(path: str, new_name: str) -> str:
+    """Rename a file without overwriting an existing file."""
+    try:
+        if not os.path.isfile(path):
+            return f"File not found: {path}"
+
+        if os.path.basename(new_name) != new_name:
+            return "Error: Provide only a file name, not a path."
+
+        destination = os.path.join(
+            os.path.dirname(path), new_name
+        )
+
+        if os.path.exists(destination):
+            return f"Destination already exists: {destination}"
+
+        os.rename(path, destination)
+
+        return f"File renamed successfully: {destination}"
+
+    except Exception as e:
+        return f"Error: {e}"
+
+
+# =====================================================
+# 7. CREATE FOLDER
+# =====================================================
+
+def create_folder(path: str) -> str:
+    """Create a new folder."""
+    try:
+        if os.path.exists(path):
+            return f"Path already exists: {path}"
+
+        # full_path = os.path.join(path, category)
+        # os.makedirs(full_path)
+        os.makedirs(path)
+
+        return f"Folder created successfully: {path}"
+
+    except Exception as e:
+        return f"Error: {e}"
+
+# =====================================================
+# 11. COPY ENTIRE FOLDER
+# =====================================================
+
+def copy_folder(source: str, destination: str) -> str:
+    """Copy an entire folder and its contents."""
+    try:
+        if not os.path.isdir(source):
+            return f"Source folder not found: {source}"
+
+        if os.path.exists(destination):
+            return f"Destination already exists: {destination}"
+
+        shutil.copytree(source, destination)
+
+        return f"Folder copied successfully: {destination}"
+
+    except Exception as e:
+        return f"Error: {e}"
+
+
+# =====================================================
+# 12. MOVE ENTIRE FOLDER
+# =====================================================
+
+def move_folder(source: str, destination: str) -> str:
+    """Move an entire folder and its contents."""
+    try:
+        if not os.path.isdir(source):
+            return f"Source folder not found: {source}"
+
+        if os.path.exists(destination):
+            return f"Destination already exists: {destination}"
+
+        os.makedirs(os.path.dirname(os.path.abspath(destination)),
+                    exist_ok=True)
+
+        shutil.move(source, destination)
+
+        return f"Folder moved successfully: {destination}"
+
+    except Exception as e:
+        return f"Error: {e}"
+
 file_explorer_agent_tools = [
     {
         "type": "function",
         "function": {
             "name": "list_files",
-            "description": "List files and folders in a directory.",
+            "description": "List full paths of files and folders in a directory.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -314,6 +511,189 @@ file_analyst_agent_tools = [
     },  
 ]
 
+file_operator_agent_tools = [
+    {
+        "type": "function",
+        "function": {
+            "name": "copy_file",
+            "description": "Copy a file from the source path to the destination path. Does not overwrite existing files.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "source": {
+                        "type": "string",
+                        "description": "Path of the source file."
+                    },
+                    "destination": {
+                        "type": "string",
+                        "description": "Destination file path or existing directory."
+                    }
+                },
+                "required": ["source", "destination"],
+                "additionalProperties": False
+            },
+            "strict": True
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "cut_file",
+            "description": "Move a file from its source location to the destination location. This is equivalent to a cut operation. Does not overwrite existing files.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "source": {
+                        "type": "string",
+                        "description": "Path of the source file."
+                    },
+                    "destination": {
+                        "type": "string",
+                        "description": "Destination file path or existing directory."
+                    }
+                },
+                "required": ["source", "destination"],
+                "additionalProperties": False
+            },
+            "strict": True
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "paste_file",
+            "description": "Copy a source file into the destination folder. Does not overwrite existing files.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "source": {
+                        "type": "string",
+                        "description": "Path of the file to paste."
+                    },
+                    "destination_folder": {
+                        "type": "string",
+                        "description": "Folder where the file should be pasted."
+                    }
+                },
+                "required": ["source", "destination_folder"],
+                "additionalProperties": False
+            },
+            "strict": True
+        }
+    },
+    # {
+    #     "type": "function",
+    #     "function": {
+    #         "name": "delete_file",
+    #         "description": "Delete a file. Requires explicit user confirmation.",
+    #         "parameters": {
+    #             "type": "object",
+    #             "properties": {
+    #                 "path": {
+    #                     "type": "string",
+    #                     "description": "Path of the file to delete."
+    #                 },
+    #                 "confirm": {
+    #                     "type": "boolean",
+    #                     "description": "Must be true only after explicit user approval."
+    #                 }
+    #             },
+    #             "required": ["path", "confirm"],
+    #             "additionalProperties": False
+    #         },
+    #         "strict": True
+    #     }
+    # },
+    {
+        "type": "function",
+        "function": {
+            "name": "rename_file",
+            "description": "Rename an existing file without overwriting another file.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": {
+                        "type": "string",
+                        "description": "Current path of the file."
+                    },
+                    "new_name": {
+                        "type": "string",
+                        "description": "New file name, including extension if required."
+                    }
+                },
+                "required": ["path", "new_name"],
+                "additionalProperties": False
+            },
+            "strict": True
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "create_folder",
+            "description": "Create a new directory at the specified path.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": {
+                        "type": "string",
+                        "description": "Full path of the folder to create."
+                    },
+                },
+                "required": ["path"],
+                "additionalProperties": False
+            },
+            "strict": True
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "copy_folder",
+            "description": "Copy an entire folder, including its files and subdirectories, to another location. Does not overwrite existing destinations.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "source": {
+                        "type": "string",
+                        "description": "Source folder path."
+                    },
+                    "destination": {
+                        "type": "string",
+                        "description": "Destination folder path."
+                    }
+                },
+                "required": ["source", "destination"],
+                "additionalProperties": False
+            },
+            "strict": True
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "move_folder",
+            "description": "Move an entire folder, including its contents, to another location. Does not overwrite existing destinations.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "source": {
+                        "type": "string",
+                        "description": "Source folder path."
+                    },
+                    "destination": {
+                        "type": "string",
+                        "description": "Destination folder path."
+                    }
+                },
+                "required": ["source", "destination"],
+                "additionalProperties": False
+            },
+            "strict": True
+        }
+    },
+]
+
 def process_tool_calls(response, messages):
     """Process multiple tool calls and return the final response and updated messages"""
     # Get all tool calls from the response
@@ -350,6 +730,7 @@ def process_tool_calls(response, messages):
             result = open_safe_url(arguments["url"])
         elif tool_call.function.name == "get_current_time":
             result = get_current_time()
+        
         # file_explorer_agent_tools    
         elif tool_call.function.name == "list_files":
             path = arguments.get("path", ".")
@@ -360,6 +741,7 @@ def process_tool_calls(response, messages):
         elif tool_call.function.name == "get_file_info":
             path = arguments.get("path", ".")
             result = get_file_info(path)
+        
         # file_analyst_agent_tools 
         elif tool_call.function.name == "read_document":
             path = arguments.get("path", ".")
@@ -376,6 +758,35 @@ def process_tool_calls(response, messages):
         elif tool_call.function.name == "read_csv":
             path = arguments.get("path", ".")
             result = read_csv(path)
+        
+        # file_operator_agent_tools
+        elif tool_call.function.name == "cut_file":
+            source = arguments.get("source", ".")
+            destination = arguments.get("destination", ".")
+            result = cut_file(source,destination)
+        elif tool_call.function.name == "copy_file":
+            source = arguments.get("source", ".")
+            destination = arguments.get("destination", ".")
+            result = copy_file(source,destination)
+        elif tool_call.function.name == "paste_file":
+            source = arguments.get("source", ".")
+            destination = arguments.get("destination", ".")
+            result = paste_file(source,destination)
+        elif tool_call.function.name == "rename_file":
+            path = arguments.get("path", ".")
+            new_name = arguments.get("new_name")
+            result = rename_file(path, new_name)
+        elif tool_call.function.name == "create_folder":
+            path = arguments.get("path", ".")
+            result = create_folder(path)
+        elif tool_call.function.name == "copy_folder":
+            source = arguments.get("source", ".")
+            destination = arguments.get("destination", ".")
+            result = copy_folder(source,destination)
+        elif tool_call.function.name == "move_folder":
+            source = arguments.get("source", ".")
+            destination = arguments.get("destination", ".")
+            result = move_folder(source,destination)
         else:
             # llm tried to call a function that doesn't exist, skip
             continue
