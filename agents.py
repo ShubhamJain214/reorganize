@@ -1,16 +1,23 @@
 import json
 from subagents import WORKERS
 from config import client, model
+from config import GREEN, BLUE, RESET
 
 orch_agent_system_prompt = f"""
                         You are a task orchestrator.
-                        Available agents: {list(WORKERS.keys())}.
+                        Available agents: {list(WORKERS)}.
             
                         Each turn, choose the NEXT single action to take, either choose the agent or DONE if the task is complete.
     
                         'action' can be a agent or DONE. agent should be one of the agent from the Available agents.
                         'input' could be string information as per agent expectation. Any additional information should be in input. Always provide Directory.
                         'final_answer' provide only if the action is DONE.
+
+                        Do not repeat completed operations.
+                        Resume from the pending tasks.
+                        Resolve blockers wherever possible.
+                        Verify the remaining work.
+                        Return completed only when the entire objective is achieved.
                         """
 
 
@@ -21,15 +28,16 @@ orch_agent_response_schema = {
         "action": {
             "type": "string",
             "enum": [*WORKERS.keys(), "DONE"],
-            "description": "Name of the worker agent to execute."
+            "description": "Name of the worker agent to execute, or DONE."
         },
         "input": {
-            "type": "string",
-            "description": "Specific instructions and task for the selected worker."
+            "type": "object",
+            "description": "Structured arguments matching the selected worker's input schema.",
+            "additionalProperties": True
         },
         "final_answer": {
             "type": "string",
-            "description": "Summerization of messages."
+            "description": "Final summary when action is DONE. Otherwise empty."
         }
     },
         "required": ["action", "input", "final_answer"],
@@ -43,11 +51,9 @@ def orchestration_agent(user_input: str, system_prompt: str = orch_agent_system_
         {"role": "user", "content": user_input}
     ]
 
-    print(f'USER      |               |{user_input}')
+    print(f'\n{GREEN}USER      ||               \n{user_input}{RESET}')
 
-    history = []
     steps = 10
-
     for step in range(steps):
         try:
             response = client.chat.completions.create(
@@ -77,10 +83,8 @@ def orchestration_agent(user_input: str, system_prompt: str = orch_agent_system_
                 "raw_response": text
             }
 
-        history.append(parsed_response)
-
         messages.append({"role": "assistant", "name": "orchestration_agent", "content": text})
-        print(f'ASSISTANT | orchestration |{str(text)}')
+        print(f'\n{BLUE}ASSISTANT || orchestration \n{str(text)}{RESET}')
 
         if parsed_response["action"] == "DONE":
             return {
@@ -92,8 +96,8 @@ def orchestration_agent(user_input: str, system_prompt: str = orch_agent_system_
         result = WORKERS[agent_name]["function"](parsed_response["input"])
 
         messages.append({"role": "user", "name": agent_name+"_agent", "content": result})
-        print(f'USER      | {agent_name} |{str(result)}')
-
+        print(f'\n{GREEN}USER      || {agent_name} \n{str(result)}{RESET}')
+        
     return {
         "status": "max_steps_reached",
         "final_response": parsed_response
