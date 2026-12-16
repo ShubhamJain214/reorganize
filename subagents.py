@@ -46,6 +46,9 @@ def file_operator_agent(agent_input: dict) -> str:
         Verify every important operation and handle errors without making assumptions.
         Return a structured JSON response containing execution status, operations performed, verification results, and errors.
         Always provide files and folder with Directory to tools.
+        Review previous tool results before selecting another tool.
+        Never repeat a successfully completed operation.
+        Once the assigned task is achieved, return a final response.
     """
     steps = 7
     
@@ -56,26 +59,87 @@ WORKERS = {
         "function": file_explorer_agent,
         "description": "Returns the folder and file structure with full path.",
         "input_schema": {
-            "directory_path": "str",
-            "file_path": "str",
+            "type": "object",
+            "properties": {
+                "directory_path": {
+                    "type": "string",
+                    "description": "Directory path to explore."
+                },
+                "file_path": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Optional list of specific file or folder paths."
+                }
+            },
+            "required": ["directory_path", "file_path"],
+            "additionalProperties": False
         }
     },
+
     "file_analyst": {
         "function": file_analyst_agent,
-        "description": "Returns the provided file(s) category.",
+        "description": "Returns the category of the provided file or files.",
         "input_schema": {
-            "file_path": "str (required)",
+            "type": "object",
+            "properties": {
+                "directory_path": {
+                    "type": "string",
+                    "description": "Directory path."
+                },
+                "file_path": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "List of file paths to analyse."
+                }
+            },
+            "required": ["directory_path","file_path"],
+            "additionalProperties": False
         }
     },
+
     "file_operator": {
         "function": file_operator_agent,
-        "description": "Create, move, copy, rename and reorganize files and folders",
+        "description": "Creates, moves, copies, renames and reorganizes files and folders.",
         "input_schema": {
-            "directory_path_source": "str",
-            "directory_path_destination": "str",
-            "file_path_source": "str",
-            "file_path_destination": "str",
-            "operation": "str (required)"
+            "type": "object",
+            "properties": {
+                "operations": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "operation": {
+                                "type": "string",
+                                "enum": [
+                                    "move_file",
+                                    "copy_file",
+                                    "create_folder",
+                                    "move_folder",
+                                    "copy_folder"
+                                ]
+                            },
+                            "source": {
+                                "type": "string"
+                            },
+                            "destination": {
+                                "type": "string"
+                            },
+                            "confirm": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "operation",
+                            "source",
+                            "destination",
+                            "confirm"
+                        ],
+                        "additionalProperties": False
+                    }
+                }
+            },
+            "required": ["operations"],
+            "additionalProperties": False
         }
-    },
+    }
 }

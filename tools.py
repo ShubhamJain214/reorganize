@@ -167,8 +167,9 @@ def read_document(path: str) -> str:
 # =====================================================
 # 2. COPY FILE
 # =====================================================
-def copy_file(source: str, destination: str) -> str:
+def copy_file(source: str, destination: str, overwrite: bool = False) -> str:
     """Copy a file into the destination directory."""
+
     try:
         if not os.path.isfile(source):
             return f"Source file not found: {source}"
@@ -177,15 +178,22 @@ def copy_file(source: str, destination: str) -> str:
 
         target = os.path.join(destination, os.path.basename(source))
 
+        if os.path.abspath(source) == os.path.abspath(target):
+            return "Source and destination are the same."
+
         if os.path.exists(target):
-            return f"Destination already exists: {target}"
+            if not overwrite:
+                return f"Destination already exists: {target}"
+
+            if not os.path.isfile(target):
+                return f"Destination is not a file: {target}"
 
         shutil.copy2(source, target)
 
         return f"File copied successfully: {target}"
 
     except Exception as e:
-        return f"Error: {e}"
+        return f"Copy failed: {e}"
 
 
 # =====================================================
@@ -202,7 +210,7 @@ def file_hash(path):
     return sha256.hexdigest()
 
 
-def move_file(source: str, destination: str) -> str:
+def move_file(source: str, destination: str, overwrite: bool = False) -> str:
     """Safely move a file: copy, verify, then delete source."""
 
     temp_path = None
@@ -213,16 +221,18 @@ def move_file(source: str, destination: str) -> str:
 
         os.makedirs(destination, exist_ok=True)
 
-        target = os.path.join(
-            destination, os.path.basename(source)
-        )
-
-        if os.path.exists(target):
-            return f"Destination already exists: {target}"
+        target = os.path.join(destination, os.path.basename(source))
 
         # Prevent moving a file onto itself
         if os.path.abspath(source) == os.path.abspath(target):
             return "Source and destination are the same."
+
+        if os.path.exists(target):
+            if not overwrite:
+                return f"Destination already exists: {target}"
+
+            if not os.path.isfile(target):
+                return f"Destination is not a file: {target}"
 
         # 1. Create temporary file in destination filesystem
         fd, temp_path = tempfile.mkstemp(dir=destination)
@@ -238,10 +248,14 @@ def move_file(source: str, destination: str) -> str:
         if source_hash != copied_hash:
             return "Verification failed. Original file retained."
 
-        # 4. Publish destination without overwriting existing files.
-        # Hard link creation fails if target already exists.
-        os.link(temp_path, target)
-        os.remove(temp_path)
+        # 4. Publish destination
+        if overwrite:
+            os.replace(temp_path, target)
+        else:
+            # Prevent accidental overwrite
+            os.link(temp_path, target)
+            os.remove(temp_path)
+
         temp_path = None
 
         # 5. Delete source only after successful verification
@@ -253,13 +267,11 @@ def move_file(source: str, destination: str) -> str:
         return f"Move failed: {e}. Original source retained if not deleted."
 
     finally:
-        # Clean up temporary file if something failed
         if temp_path and os.path.exists(temp_path):
             try:
                 os.remove(temp_path)
             except OSError:
                 pass
-
 
 # =====================================================
 # 4. PASTE FILE
@@ -640,7 +652,7 @@ file_operator_agent_tools = [
         "type": "function",
         "function": {
             "name": "copy_file",
-            "description": "Copy a file from the source file path into the destination directory.",
+            "description": "Copy a file from the source file path into the destination directory. Creates the destination directory if it does not exist. Preserves the original filename. If the destination file exists, overwrite it only when overwrite is true.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -650,10 +662,14 @@ file_operator_agent_tools = [
                     },
                     "destination": {
                         "type": "string",
-                        "description": "Full path of the destination directory where the file should be copied. The directory will be created if it does not exist."
+                        "description": "Full path of the destination directory."
+                    },
+                    "overwrite": {
+                        "type": "boolean",
+                        "description": "Set true to replace an existing destination file. Set false to preserve the existing file."
                     }
                 },
-                "required": ["source", "destination"],
+                "required": ["source", "destination", "overwrite"],
                 "additionalProperties": False
             },
             "strict": True
@@ -663,7 +679,7 @@ file_operator_agent_tools = [
         "type": "function",
         "function": {
             "name": "move_file",
-            "description": "Safely move a file from the source path into the destination directory. Copies the file first, verifies its content using SHA256, and deletes the original source only after successful verification. Creates the destination directory if it does not exist. Preserves the original filename and does not overwrite existing files. If copying or verification fails, retains the original source file.",
+            "description": "Safely move a file from the source path into the destination directory. Copies the file first, verifies its content using SHA256, and deletes the original source only after successful verification. Creates the destination directory if it does not exist. Preserves the original filename. Replaces an existing destination file only when overwrite is true.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -673,10 +689,14 @@ file_operator_agent_tools = [
                     },
                     "destination": {
                         "type": "string",
-                        "description": "Full path of the parent directory where the file should be moved. The directory will be created if it does not exist."
+                        "description": "Full path of the destination directory."
+                    },
+                    "overwrite": {
+                        "type": "boolean",
+                        "description": "Set true to replace an existing destination file. Set false to preserve the existing file."
                     }
                 },
-                "required": ["source", "destination"],
+                "required": ["source", "destination", "overwrite"],
                 "additionalProperties": False
             },
             "strict": True

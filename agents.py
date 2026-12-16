@@ -23,25 +23,45 @@ orch_agent_system_prompt = f"""
 
 orch_agent_response_schema = {
     "type": "object",
-    "description": "Select the appropriate worker agent and provide its specific task.",
-    "properties": {
-        "action": {
-            "type": "string",
-            "enum": [*WORKERS.keys(), "DONE"],
-            "description": "Name of the worker agent to execute, or DONE."
-        },
-        "input": {
+    "oneOf": [
+        {
             "type": "object",
-            "description": "Structured arguments matching the selected worker's input schema.",
-            "additionalProperties": True
-        },
-        "final_answer": {
-            "type": "string",
-            "description": "Final summary when action is DONE. Otherwise empty."
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": [name]
+                },
+                "input": worker["input_schema"],
+                "final_answer": {
+                    "type": "string"
+                }
+            },
+            "required": ["action", "input", "final_answer"],
+            "additionalProperties": False
         }
-    },
-        "required": ["action", "input", "final_answer"],
-    "additionalProperties": False
+        for name, worker in WORKERS.items()
+    ] + [
+        {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": ["DONE"]
+                },
+                "input": {
+                    "type": "object",
+                    "properties": {},
+                    "required": [],
+                    "additionalProperties": False
+                },
+                "final_answer": {
+                    "type": "string"
+                }
+            },
+            "required": ["action", "input", "final_answer"],
+            "additionalProperties": False
+        }
+    ]
 }
 
 def orchestration_agent(user_input: str, system_prompt: str = orch_agent_system_prompt) -> dict:
